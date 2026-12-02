@@ -1,0 +1,29 @@
+name: Generate asmr documentation
+description: Generate a static HTML reference from an assembly project's source
+inputs:
+  project:
+    description: Project root relative to the checked-out repository
+    default: .
+  output:
+    description: Output directory relative to the workspace
+    default: build/docs
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Generate docs
+      shell: bash
+      env:
+        ASMR_PROJECT: ${{ inputs.project }}
+        ASMR_OUTPUT: ${{ inputs.output }}
+        ASMR_GENERATOR_REVISION: e5722391d73997a3ea3a17901c13298687115cec
+      run: |
+        set -euo pipefail
+        generator=$(mktemp)
+        trap 'unlink "$generator"' EXIT
+        curl --proto '=https' -fsSL --retry 3 \
+          "https://raw.githubusercontent.com/asmrsh/asmr/${ASMR_GENERATOR_REVISION}/include/asmr-docs.py.inc" \
+          -o "$generator"
+        python3 -I "$generator" --project "$ASMR_PROJECT" --output "$ASMR_OUTPUT"
